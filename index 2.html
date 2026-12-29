@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Quest: End-of-Year Test</title>
+<style>
+:root{--sky:#dff3ff;--ink:#18324a;--card:#fff;--sun:#ffc93c;--sea:#0b7a75;--coral:#e8505b}
+*{box-sizing:border-box}body{margin:0;background:var(--sky);color:var(--ink);font:18px/1.5 "Comic Sans MS","Trebuchet MS",sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+header{position:sticky;top:0;background:var(--sea);color:#fff;padding:10px 16px;z-index:2}
+.bar{height:14px;background:#fff5;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sun);transition:width .4s}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:20px;box-shadow:6px 6px 0 var(--ink)}
+.pic{font-size:64px;text-align:center;animation:bob 2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+button,input,textarea{font:inherit;color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:10px 14px;background:#fff}
+input,textarea{width:100%}button{cursor:pointer}button:disabled{cursor:default;opacity:.75}
+.go{background:var(--sun);font-weight:bold;margin-top:12px}.opt{display:block;width:100%;margin:8px 0;text-align:left}
+.ok{background:#c9f2c7!important}.half{background:#fff0b3!important}.no{background:#ffd3d6!important}.sel{outline:5px solid var(--sun)}
+.fb{margin-top:12px;padding:12px;border-radius:14px}.chips button{margin:4px}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pairs div{display:grid;gap:8px;align-content:start}
+.meter{height:18px;background:#e6eef3;border-radius:9px;overflow:hidden}.meter i{display:block;height:100%}
+.cert{border:8px double var(--sea);border-radius:12px;text-align:center;padding:16px;background:#fffbea}
+</style></head><body>
+<header><div id="where">English Quest</div><div class="bar"><i id="fill" style="width:0"></i></div></header>
+<main id="app"></main>
+<script>
+// english|accepted Ukrainian (;)|sentence for Task E
+const V=`gift|подарунок;дарунок
+present|подарунок;дарунок
+behave|поводитися;поводитись
+place|місце
+pray|молитися;молитись|At church people ___ quietly.
+take part|брати участь;взяти участь
+someone|хтось|___ is knocking at the door.
+find|знаходити;знайти
+leave|залишати;залишити;покидати
+poor|бідний|The ___ man had no money for food.
+inside|всередині;усередині
+while|поки;у той час як;в той час як;доки
+ever|коли-небудь
+Have you ever…?|чи доводилося вам коли-небудь;чи доводилось вам коли-небудь;ви коли-небудь;чи ти коли-небудь|___ seen a lion? (3 words)
+Christmas|різдво|We decorate the tree at ___.
+feel|відчувати;почуватися
+bring|приносити;принести
+thing|річ
+mark|оцінка;позначка|I got a good ___ for my English test.
+memory|пам'ять;спогад
+simple|простий
+use|користуватися;використовувати;користуватись
+forget|забувати;забути|Don't ___ your homework!
+realise|усвідомити;усвідомлювати;зрозуміти
+pass|здати;скласти;здавати;складати|I hope I will ___ my exam.
+childhood|дитинство
+call|дзвонити;звати;телефонувати;називати
+enjoyed|насолоджувався;насолоджувалася;насолоджувались|We ___ the party very much.
+grow|рости;виростати
+keep|тримати;зберігати
+send|відправляти;надсилати;відправити
+teach|вчити;навчати|My aunt can ___ me to cook.
+message|повідомлення
+then|потім;тоді
+show|показувати;показати
+borrow|позичати;позичити
+wallet|гаманець|My money is in my ___.
+month|місяць
+deliver|доставляти;доставити
+already|вже;уже
+quickly|швидко
+unfortunately|на жаль|___, it rained, so we stayed at home.
+all over|всюди;по всьому;повсюди
+change|змінювати;зміна;змінюватися;змінити
+again|знову
+arrive|прибувати;прибути;приїжджати
+meet|зустрічати;знайомитися;зустрічатися;зустріти
+hug|обіймати;обійняти
+say|говорити;сказати;казати
+nervous|нервовий;схвильований|I feel ___ before a test.
+us|нас`.split("\n").map((l,i)=>{const[e,u,s]=l.split("|");return{e,u:u.split(";"),s,i}});
+const SEC=["📚 Vocabulary","🌦️ Seasons and days","🔁 Present Simple","🏃 Present Continuous","⏳ Past Simple","🧩 Mixed Grammar","✍️ Writing"];
+let Q=[];const add=o=>{o.id="q"+Q.length;Q.push(o)};
+const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+const mix=(a,k)=>[...a].sort((x,y)=>hash(k+JSON.stringify(x))-hash(k+JSON.stringify(y)));
+const rest=V.filter(v=>!v.s);
+const uaAns=u=>V.filter(x=>x.u[0]===u).map(x=>x.e);
+rest.forEach((v,n)=>{const t=n%4;
+ if(t===0)add({s:0,g:"ue",w:v.e,p:`Напиши англійською: «${v.u[0]}»`,a:uaAns(v.u[0])});
+ if(t===1)add({s:0,g:"eu",w:v.e,p:`Переклади українською: “${v.e}”`,a:v.u});
+ if(t===2){const hard=n>rest.length/2;let k=0;const m=[...v.e].map(c=>c===" "?"  ":(k++>0&&(hard?k%2==0:"aeiouy".includes(c.toLowerCase())))?"_":c).join(" ");
+  add({s:0,g:"sp",w:v.e,p:`${hard?"⭐⭐":"⭐"} Встав літери і напиши все слово: ${m.includes("_")?m:v.e[0]+" _ ".repeat(v.e.length-1)} (${v.u[0]})`,a:[v.e]})}
+ if(t===3)add({s:0,g:"eu",w:v.e,p:`Обери переклад: “${v.e}”`,a:[v.u[0]],o:mix([v.u[0],...mix(V.filter(x=>x.u[0]!==v.u[0]).map(x=>x.u[0]),v.e).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3)],v.e+"o")})});
+V.filter(v=>v.s).forEach(v=>add({s:0,g:"cs",w:v.e,p:`Complete the sentence (${v.u[0]}): ${v.s}`,a:[v.e.replace("…?","")]}));
+const all=mix(V,"match");for(let i=0;i<all.length;i+=6)add({s:0,g:"match",m:all.slice(i,i+6)});
+// translations of seasons/days
+"spring,весна;summer,літо;autumn,осінь;winter,зима;Monday,понеділок;Tuesday,вівторок;Wednesday,середа;Thursday,четвер;Friday,п'ятниця;Saturday,субота;Sunday,неділя".split(";").forEach((x,i)=>{const[e,u]=x.split(",");
+ add(i%2?{s:1,p:`Переклади українською: “${e}”`,a:[u]}:{s:1,p:`Напиши англійською: «${u}»`,a:[e]})});
+add({s:1,p:"Put the days in order. / Розстав дні по порядку.",order:"Monday Tuesday Wednesday Thursday Friday Saturday Sunday"});
+[["❄️","winter"],["🌷","spring"],["☀️","summer"],["🍂","autumn"]].forEach(([c,a])=>add({s:1,pic:c,p:"Which season is it? / Яка це пора року?",a:[a],o:["spring","summer","autumn","winter"]}));
+// grammar: prompt|answers (;)|options (;) or empty|explanation|picture
+function G(s,t){t.trim().split("\n").forEach(l=>{const[p,a,o,why,pic]=l.split("|");
+ add(o&&o[0]==="="?{s,p,order:a,why,pic}:{s,p,a:a.split(";"),o:o?o.split(";"):null,why,pic})})}
+G(1,`The first day of the week in Ukraine is ___.|Monday||Понеділок = Monday.
+The day after Friday is ___.|Saturday||Friday → Saturday.
+It snows and it is very cold in ___.|winter||Winter = зима.
+Leaves turn yellow in ___.|autumn||Autumn = осінь.`);
+G(2,`She ___ milk every morning.|drinks|drink;drinks;drinking|He/she/it: verb + s.
+My dad ___ TV in the evening. (watch)|watches||After -ch add -es.
+They ___ like spiders.|don't|don't;doesn't;isn't|They → don't.
+Tom ___ play chess.|doesn't|don't;doesn't;not|He → doesn't.
+___ you speak English?|Do|Do;Does;Are|You → Do.
+___ your sister live here?|Does|Do;Does;Is|She → Does.
+Correct the mistake: “He go to school.”|He goes to school||He → goes.
+Put in order: 🕗|I always get up early|=|Always стоїть перед дієсловом.
+We ___ (never / eat) soup for breakfast.|never eat||Never стоїть перед дієсловом.
+Correct: “Does she likes cats?”|Does she like cats?||Після does дієслово без -s.
+Write your own sentence with “usually”.|own||Use: I usually + verb.`);
+G(3,`I ___ reading now.|am|am;is;are|I → am.
+The cat ___ sleeping.|is|am;is;are|It → is.
+We ___ playing football.|are|am;is;are|We → are.
+Look at the picture. What is the boy doing? He ___. (swim)|is swimming;'s swimming||is + swimming (подвоюємо m).|🏊‍♂️
+What is the girl doing? She ___. (ride) a bike.|is riding;'s riding||ride → riding.|🚴‍♀️
+What are they doing? They ___. (dance)|are dancing||are + dancing.|💃🕺
+Make negative: “He is running.”|He is not running;He isn't running||is not + verb-ing.|🏃
+Put in order:|Are you doing your homework|=|Питання: Are + you + verb-ing.
+“Is she cooking?” — “Yes, ___.”|she is||Коротка відповідь: Yes, she is.|👩‍🍳
+“Are they sleeping?” — “No, ___.”|they aren't;they are not||No, they aren't.
+I usually walk, but today I ___ the bus.|am taking|take;am taking;takes|Today: am + verb-ing.
+Water ___ at 100°C.|boils|is boiling;boils;boil|Факт → Present Simple.`);
+G(4,`Yesterday I ___ (play) tennis.|played||Regular verb + ed.
+We ___ to the zoo last week. (go)|went||go → went.
+She ___ a letter yesterday. (write)|wrote||write → wrote.
+I ___ at home last night.|was|was;were;am|I → was.
+They ___ happy yesterday.|were|was;were;are|They → were.
+___ you see the film?|Did|Do;Did;Were|Past question → Did.
+He ___ come to school yesterday.|didn't|didn't;doesn't;wasn't|Past negative → didn't.
+Correct: “I didn't went there.”|I didn't go there||Після didn't — перша форма.
+Correct: “She buyed a dress.”|She bought a dress||buy → bought.
+Ask a question: “Tom visited London.” (When…?)|When did Tom visit London?||When + did + subject + verb.
+Переклади: «Я знайшов гаманець.»|I found a wallet;I found the wallet;I found my wallet||find → found.
+Переклади: «Ми не були вдома.»|We were not at home;We weren't at home;We were not home;We weren't home||We were not.
+Every day I walk, but yesterday I ___.|ran|run;ran;running|Yesterday → Past.
+I ___ when Mum called me.|was sleeping|sleep;was sleeping;am sleeping|Тривала дія: was + verb-ing.`);
+G(5,`Look! Emma ___ (dance) right now.|is dancing;'s dancing||Right now → is dancing.
+Yesterday, we ___ (visit) our grandparents.|visited||Yesterday → Past Simple.
+She usually ___ (go) to school by bus.|goes||Usually → goes.
+Listen! Someone ___ (sing).|is singing;'s singing||Listen! → зараз.
+I ___ (meet) my friend two days ago.|met||Ago → met.
+My brother ___ (not / like) fish.|doesn't like;does not like||Звичка → doesn't like.
+___ you ___ (send) the message last night? Write the full question.|Did you send the message last night?||Last night → Did.
+We ___ (have) lunch at the moment.|are having;'re having||At the moment → are having.
+It often ___ (rain) in autumn.|rains||Often → rains.
+Last month the postman ___ (deliver) a present.|delivered||Last month → delivered.`);
+add({s:6,w5:"ps",p:"Write 3–4 sentences about your usual day (Present Simple).",pic:"🌅🥣🏫"});
+add({s:6,w5:"pc",p:"What is happening in the picture? (Present Continuous)",pic:"🌳 👧📖 👦⚽ 🐶🦴"});
+add({s:6,w5:"past",p:"Write 4–5 sentences about your last weekend (Past Simple).",pic:"🚲🎬🍕"});
+
+const KEY="englishQuest1";let S={i:-1,A:{},name:""};
+try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[’ʼ‘`]/g,"'").replace(/\bcan't\b/g,"cannot").replace(/n't\b/g," not").replace(/\bi'm\b/g,"i am").replace(/\b(he|she|it)'s\b/g,"$1 is").replace(/'re\b/g," are").replace(/^'s /,"is ").replace(/[.,!?;:…"«»“”]/g," ").replace(/\s+/g," ").trim();
+function dist(a,b){let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const t=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]!==b[j-1]));p=t}}return r[b.length]}
+function near(x,a,g){if(g<2){return x.length>3&&dist(x,a)===1}
+ const u=x.split(" "),v=a.split(" ");if(u.length!==v.length)return false;const d=u.map((w,i)=>[w,v[i]]).filter(([p,q])=>p!==q);
+ if(d.length!==1)return false;const[p,q]=d[0];return q.length>5&&dist(p,q)===1&&!p.startsWith(q)&&!q.startsWith(p)}
+function writing(t,k){const s=t.split(/[.!?]+/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>2),words=t.toLowerCase().match(/[a-z']+/g)||[];
+ if(words.length<4)return{p:0,n:["Напиши повні речення англійською."]};
+ const past=/\b(\w{2,}ed|went|was|were|had|did|didn't|saw|ate|got|made|took|came|met|bought|read|swam|ran|found|felt|gave|slept|wrote|rode)\b/i,cont=/(\b(am|is|are)(\s+not)?|'m|'s|'re)\s+\w+ing\b/i,pres=/\b(get|wake|go|have|eat|play|read|do|like|love|watch|walk|drink|brush|study|come|sleep|help|am|is|are)(s|es)?\b|\b(goes|does|has|studies)\b/i;
+ const need=k==="past"?4:3,hit=s.filter(x=>k==="past"?past.test(x):k==="pc"?cont.test(x):pres.test(x)&&!past.test(x)&&!cont.test(x)).length;
+ const bad=words.filter(w=>/^(becouse|becaus|wich|freind|scool|shool|brekfast|breakfest|goed|eated|buyed|runing|swiming|writting|siting|plaing|recieve|beautifull)$/.test(w));
+ const c=s.length&&s.every(x=>/^[A-Z]/.test(x))&&/[.!?]\s*$/.test(t)&&!/\bi\b/.test(t),uniq=new Set(words).size;
+ const sent=Math.min(1,s.length/need),gram=2*Math.min(1,hit/need),voc=Math.min(1,uniq/(need*4)),sp=Math.max(0,(c?1:.5)-bad.length*.25);
+ const n=[`Sentences: ${s.length}/${need}`,`Grammar: ${gram.toFixed(1)}/2`,`Vocabulary: ${voc.toFixed(1)}/1`,`Spelling and punctuation: ${sp.toFixed(2)}/1`];
+ if(bad.length)n.push("Перевір написання: "+bad.join(", "));if(!c)n.push("Велика літера на початку, крапка в кінці, “I” — велика.");
+ return{p:Math.round((sent+gram+voc+sp)*2)/2,n}}
+const max=q=>q.w5?5:q.m?q.m.length:1;
+function show(){const i=S.i,q=Q[i],app=$("app");scrollTo(0,0);
+ $("fill").style.width=Math.max(0,i)/Q.length*100+"%";
+ if(i<0){$("where").textContent="English Quest";app.innerHTML=`<div class="card"><div class="pic">🚀🦉</div><h1>English Quest</h1><p>7 levels. Answer and collect stars!<br>7 рівнів. Відповідай і збирай зірки! Прогрес зберігається.</p><input id="nm" placeholder="Your name / Твоє ім'я"><button class="go" id="st">Start / Почати</button></div>`;
+  $("st").onclick=()=>{S.name=$("nm").value.trim()||"Student";S.i=0;save();show()};return}
+ if(i>=Q.length)return report();
+ $("where").textContent=`Level ${q.s+1}/7: ${SEC[q.s]} (${i+1}/${Q.length})`;
+ const r=S.A[q.id];
+ let h=`<div class="card">${q.pic?`<div class="pic">${q.pic}</div>`:""}<h2>${q.m?"Match the pairs / З'єднай пари":esc(q.p)}</h2>`;
+ if(q.m)h+=`<div class="pairs"><div>${q.m.map((v,j)=>`<button data-l="${j}">${v.e}</button>`).join("")}</div><div>${mix(q.m.map((v,j)=>j),q.id).map(j=>`<button data-r="${j}">${q.m[j].u[0]}</button>`).join("")}</div></div>`;
+ else if(q.o)h+=q.o.map(o=>`<button class="opt">${esc(o)}</button>`).join("");
+ else if(q.order)h+=`<p id="line" style="min-height:2em;border-bottom:3px dashed"></p><div class="chips">${mix(q.order.split(" "),q.id).map(w=>`<button>${w}</button>`).join("")}</div><button id="clr">Clear / Стерти</button> <button class="go" id="ck">Check / Перевірити</button>`;
+ else h+=`${q.w5?'<textarea id="in" rows="6"></textarea>':'<input id="in" autocomplete="off" autocapitalize="off" spellcheck="false">'}<button class="go" id="ck">Check / Перевірити</button>`;
+ app.innerHTML=h+`<div id="fb"></div></div>`;
+ if(q.m)return match(q);
+ if(q.o)app.querySelectorAll(".opt").forEach((b,n)=>b.onclick=()=>grade(q,q.o[n]));
+ else if(q.order){let pick=[];app.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{pick.push(b.textContent);b.disabled=true;$("line").textContent=pick.join(" ")});
+  $("clr").onclick=()=>{if(!S.A[q.id])show()};$("ck").onclick=()=>grade(q,pick.join(" "))}
+ else{$("ck").onclick=()=>grade(q,$("in").value);$("in").oninput=()=>{};if(!q.w5)$("in").onkeydown=e=>{if(e.key==="Enter")grade(q,$("in").value)}}
+ if(r)done(q,r)}
+function grade(q,v){if(S.A[q.id]||!v.trim())return;let p=0,n;
+ const x=norm(v),ans=q.order?[q.order]:q.a;
+ if(q.w5){({p,n}=writing(v,q.w5))}
+ else if(ans[0]==="own"){const ok=/\busually\b/i.test(v)&&x.split(" ").length>2;p=ok?(/\b(i|we|they|you) usually \w+/.test(x)&&!/usually \w+(ed|ing)\b/.test(x)||/\b(he|she|it) usually \w+s\b/.test(x)?1:.5):0}
+ else if(ans.some(a=>norm(a)===x))p=1;else if(!q.o&&!q.order&&ans.some(a=>near(x,norm(a),q.s>1?2:0)))p=.5;
+ S.A[q.id]={v,p,n};save();done(q,S.A[q.id])}
+function next(el){el.insertAdjacentHTML("beforeend",`<button class="go" id="nx">Next / Далі</button>`);$("nx").onclick=()=>{S.i++;save();show()}}
+function done(q,r){const f=r.p/max(q),c=f===1?"ok":f>0?"half":"no";
+ document.querySelectorAll(".card button,.card input,.card textarea").forEach(e=>{e.disabled=true;if(q.o&&e.classList.contains("opt")){if(q.a.includes(e.textContent))e.classList.add("ok");else if(e.textContent===r.v)e.classList.add("no")}});
+ if($("in"))$("in").value=r.v;if($("line"))$("line").textContent=r.v;
+ let m=f===1?"🌟 Great job! Чудово!":f>0?"👍 Almost! Майже!":"💪 Keep going! Не здавайся!";
+ if(q.w5)m+=`<br><b>${r.p}/5</b><br>${r.n.map(esc).join("<br>")}`;
+ else if(f<1)m+=`<br>${q.a&&q.a[0]==="own"?"":"Correct / Правильно: <b>"+esc(q.order||q.a[0])+"</b>"}${q.why?"<br>"+q.why:""}`;
+ $("fb").innerHTML=`<div class="fb ${c}">${m}</div>`;next($("fb"))}
+function match(q){const r=S.A[q.id]||{p:0,d:{}};let sel=null;const L=j=>document.querySelector(`[data-l="${j}"]`);
+ const paint=()=>{document.querySelectorAll("[data-r]").forEach(b=>b.disabled=false);
+  for(const j in r.d){L(j).disabled=true;L(j).className=r.d[j]?"ok":"no";
+   const b=[...document.querySelectorAll("[data-r]")].find(b=>!b.disabled&&b.textContent===q.m[j].u[0]);if(b){b.disabled=true;b.className=r.d[j]?"ok":"half"}}
+  if(Object.keys(r.d).length===q.m.length&&!$("nx")){$("fb").innerHTML=`<div class="fb ${r.p===q.m.length?"ok":"half"}">⭐ ${r.p}/${q.m.length}${q.m.filter((v,j)=>!r.d[j]).map(v=>`<br>${v.e} = ${v.u[0]}`).join("")}</div>`;next($("fb"))}};
+ document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel"));b.classList.add("sel");sel=b.dataset.l});
+ document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(sel===null||sel in r.d)return;const ok=q.m[sel].u[0]===b.textContent?1:0;r.d[sel]=ok;r.p+=ok;S.A[q.id]=r;save();L(sel).classList.remove("sel");sel=null;paint()});paint()}
+const grade5=p=>p>=90?"Excellent! Outstanding work!":p>=75?"Very Good! Keep it up!":p>=60?"Good! You are making progress!":p>=40?"Needs More Practice.":"Let’s Work on It Together!";
+function report(){const items=[];Q.forEach(q=>{const r=S.A[q.id]||{p:0,v:""};
+  if(q.m)q.m.forEach((v,j)=>items.push({s:0,g:"match",w:v.e,p:r.d&&r.d[j]?1:0,m:1,t:`${v.e} = ?`,c:v.u[0],v:""}));
+  else items.push({s:q.s,g:q.g,w:q.w,p:r.p,m:max(q),t:q.p,v:r.v,c:q.w5?"see feedback":q.order||(q.a[0]==="own"?"I usually + verb":q.a[0])})});
+ const pct=f=>{const a=items.filter(f),m=a.reduce((s,x)=>s+x.m,0);return{p:a.reduce((s,x)=>s+x.p,0),m,c:m?Math.round(a.reduce((s,x)=>s+x.p,0)/m*100):0}};
+ const row=(n,o)=>`<p>${n}: <b>${o.p}/${o.m}</b> (${o.c}%)</p><div class="meter"><i style="width:${o.c}%;background:${o.c>=75?"#2e9e5b":o.c>=60?"#e9a800":"#e8505b"}"></i></div>`;
+ const T=pct(()=>1),secs=SEC.map((n,i)=>({n:n,...pct(x=>x.s===i)})),gr=secs.slice(2,6),rank=[...secs].sort((a,b)=>b.c-a.c),gs=[...gr].sort((a,b)=>b.c-a.c);
+ const words={};items.filter(x=>x.w).forEach(x=>words[x.w]=(words[x.w]??true)&&x.p===x.m);
+ const good=Object.keys(words).filter(w=>words[w]),weak=Object.keys(words).filter(w=>!words[w]),voc=secs[0],wr=secs[6];
+ const weakT=secs.filter(s=>s.c<75).map(s=>s.n),lvl=c=>c>=75?"strong":c>=60?"developing":"not yet secure";
+ const teacher=`${esc(S.name)} scored ${T.c}% overall. ${rank[0].c>0?"Strongest skill: "+rank[0].n+" ("+rank[0].c+"%).":"No strong area can be identified yet."} Weakest area: ${rank[6].n} (${rank[6].c}%). Vocabulary retention is ${lvl(voc.c)} (${good.length} of ${V.length} words fully correct). Grammar understanding is ${lvl(pct(x=>x.s>1&&x.s<6).c)}. Independent sentence writing is ${lvl(wr.c)} (automatic estimate). Topics to revise: ${weakT.join(", ")||"keep practising all topics"}. Priorities for next year: ${weak.length?"review the difficult words in short, regular sessions; ":""}${gs[3].c<90?"practise "+gs[3].n+"; ":""}read and write a few English sentences every day.`;
+ const st=k=>items.filter(x=>k(x.p/x.m)).length;
+ $("where").textContent="🏆 End of Year Report";$("fill").style.width="100%";
+ $("app").innerHTML=`<div class="card"><div class="pic">🎉🏆🎉</div><h2>Congratulations, ${esc(S.name)}! Ти молодець!</h2>
+ <div class="cert"><h2>Certificate of Achievement</h2><p>${esc(S.name)}</p><h1>${T.c}%</h1><p><b>${grade5(T.c)}</b></p></div>
+ <h3>Overall / Загалом</h3><p>Points: ${T.p}/${T.m}<br>✅ Correct: ${st(f=>f===1)} 🟡 Partial: ${st(f=>f>0&&f<1)} ❌ Incorrect: ${st(f=>f===0)}</p>
+ <h3>Progress</h3>${secs.map(s=>row(s.n,s)).join("")}
+ <h3>Vocabulary</h3>${row("English → Ukrainian",pct(x=>x.g==="eu"))}${row("Ukrainian → English",pct(x=>x.g==="ue"))}${row("Spelling",pct(x=>x.g==="sp"))}
+ <p><b>Know well:</b> ${good.join(", ")||"—"}</p><p><b>Practise:</b> ${weak.join(", ")||"—"}</p>
+ <h3>Grammar</h3><p>💪 Strongest: ${gs[0].n} (${gs[0].c}%)<br>🌱 Weakest: ${gs[3].n} (${gs[3].c}%)</p>
+ <h3>Teacher’s Report</h3><p>${teacher}</p><p><small>Письмові завдання оцінено автоматично й приблизно. Нехай учитель або дорослий перечитає тексти.</small></p>
+ ${[6].map(()=>Q.filter(q=>q.w5).map(q=>`<p><i>${esc(S.A[q.id]?.v||"—")}</i></p>`).join("")).join("")}
+ <button class="go" id="rv">Review mistakes / Помилки</button> <button class="go" id="re">Retake / Ще раз</button> <button class="go" id="pr">Print / Друк</button><div id="list"></div></div>`;
+ $("rv").onclick=()=>$("list").innerHTML=items.filter(x=>x.p<x.m).map(x=>`<div class="fb no">${esc(x.t)}<br>${x.v?"You: "+esc(x.v)+"<br>":""}✔ ${esc(x.c)}</div>`).join("")||"<p>No mistakes! Без помилок! 🌟</p>";
+ let sure=0;$("re").onclick=e=>{if(!sure++){e.target.textContent="Tap again / Натисни ще раз";return}S={i:-1,A:{},name:""};save();show()};
+ $("pr").onclick=()=>print()}
+show();
+</script></body></html>
